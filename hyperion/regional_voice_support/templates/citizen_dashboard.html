@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Complaint History | VoiceSeva</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/complaint" class="nav-link">Submit Complaint</a>
+                <a href="/citizen/dashboard" class="nav-link active">My Complaints</a>
+                <a href="/citizen/logout" class="nav-link">Logout ({{ citizen_user.full_name }})</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-header fade-in-up">
+            <div>
+                <h1 class="page-title">Welcome, {{ citizen_user.full_name }}</h1>
+                <p class="page-subtitle">
+                    Preferred Language: <strong>{{ citizen_user.preferred_language }}</strong> &bull;
+                    Registered Contact: <strong>{{ citizen_user.contact_identifier }}</strong>
+                </p>
+            </div>
+            <a href="/complaint" class="btn btn-primary">+ File New Voice Complaint</a>
+        </div>
+
+        <section class="card fade-in-up">
+            <div class="card-header">
+                <h2 class="card-title">My Complaint History</h2>
+                <span class="badge badge-lang">{{ complaints | length }} complaint{{ '' if complaints | length == 1 else 's' }}</span>
+            </div>
+
+            {% if not complaints %}
+            <div class="alert alert-info" style="margin-bottom: 0;">
+                <span>You have not submitted any complaints yet. Click <strong>+ File New Voice Complaint</strong> to speak or type your first grievance.</span>
+            </div>
+            {% else %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Submission Date</th>
+                            <th>Category</th>
+                            <th>Locality</th>
+                            <th>Urgency</th>
+                            <th>Current Status</th>
+                            <th>Assigned Department</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in complaints %}
+                        <tr>
+                            <td>
+                                <a href="/citizen/complaints/{{ c.complaint_id }}" style="font-weight: 700;">{{ c.complaint_id }}</a>
+                            </td>
+                            <td style="white-space: nowrap;">{{ c.created_at }}</td>
+                            <td><span class="badge badge-category">{{ c.category }}</span></td>
+                            <td>{{ c.location }}</td>
+                            <td>
+                                <span class="badge {% if c.urgency == 'High' %}badge-high{% elif c.urgency == 'Medium' %}badge-medium{% else %}badge-low{% endif %}">
+                                    {{ c.urgency | upper }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if c.status == 'Resolved' %}badge-resolved{% elif c.status == 'In Progress' %}badge-progress{% elif c.status == 'Rejected' %}badge-rejected{% else %}badge-pending{% endif %}">
+                                    {{ c.status }}
+                                </span>
+                            </td>
+                            <td>{{ c.assigned_department }}</td>
+                            <td>
+                                <a href="/citizen/complaints/{{ c.complaint_id }}" class="btn btn-secondary btn-sm">View Details</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva &bull; Citizen Complaint History
+    </footer>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | VoiceSeva Smart Public Complaint Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="dashboard">
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/complaint" class="nav-link">Submit Complaint</a>
+                <a href="/dashboard" class="nav-link active">Admin Dashboard</a>
+                <button type="button" id="notifBellBtn" class="notif-bell-btn" title="View Receiver Notifications">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span>Alerts</span>
+                    <span id="notifUnreadBadge" class="notif-count-pill">{{ stats.unread_notifications }}</span>
+                </button>
+                <a href="/admin/logout" class="nav-link">Logout ({{ admin_user }})</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-header fade-in-up">
+            <div>
+                <h1 class="page-title">Smart Public Complaint Admin Dashboard</h1>
+                <p class="page-subtitle">
+                    Live SQLite grievance metrics, area-level hotspots, receiver notifications, and complete complaint management.
+                </p>
+            </div>
+            <a href="/complaint" class="btn btn-primary">+ New Citizen Complaint</a>
+        </div>
+
+        <!-- Receiver / Admin Notification Panel -->
+        <section id="notificationsPanel" class="notif-panel fade-in-up">
+            <div class="card-header">
+                <h2 class="card-title">
+                    Receiver Notifications &amp; Alert History
+                    <span id="notifHeaderCount" class="badge badge-high">{{ stats.unread_notifications }} Unread</span>
+                </h2>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" id="markAllReadBtn" class="btn btn-secondary btn-sm">Mark All as Read</button>
+                    <button type="button" id="toggleNotifPanelBtn" class="btn btn-ghost btn-sm">Hide Alerts</button>
+                </div>
+            </div>
+            <div id="notificationsList" class="notif-list">
+                <p class="helper-text">Loading real-time notifications...</p>
+            </div>
+        </section>
+
+        <!-- 8 Summary Cards -->
+        <section class="grid-4 fade-in-up">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Total Complaints</div>
+                    <div class="stat-value count-up" id="statTotal" data-target="{{ stats.total }}">{{ stats.total }}</div>
+                </div>
+                <div class="stat-icon icon-blue" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">HIGH Urgency</div>
+                    <div class="stat-value count-up" id="statHigh" data-target="{{ stats.high_priority }}" style="color: #b91c1c;">{{ stats.high_priority }}</div>
+                </div>
+                <div class="stat-icon icon-red" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">MEDIUM Urgency</div>
+                    <div class="stat-value count-up" id="statMedium" data-target="{{ stats.medium_priority }}" style="color: #c2410c;">{{ stats.medium_priority }}</div>
+                </div>
+                <div class="stat-icon icon-orange" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">LOW Urgency</div>
+                    <div class="stat-value count-up" id="statLow" data-target="{{ stats.low_priority }}" style="color: #15803d;">{{ stats.low_priority }}</div>
+                </div>
+                <div class="stat-icon icon-green" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="8 12 11 15 16 10"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Pending Complaints</div>
+                    <div class="stat-value count-up" id="statPending" data-target="{{ stats.pending }}">{{ stats.pending }}</div>
+                </div>
+                <div class="stat-icon icon-amber" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">In Progress</div>
+                    <div class="stat-value count-up" id="statInProgress" data-target="{{ stats.in_progress }}">{{ stats.in_progress }}</div>
+                </div>
+                <div class="stat-icon icon-purple" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Resolved Complaints</div>
+                    <div class="stat-value count-up" id="statResolved" data-target="{{ stats.resolved }}">{{ stats.resolved }}</div>
+                </div>
+                <div class="stat-icon icon-green" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Rejected Complaints</div>
+                    <div class="stat-value count-up" id="statRejected" data-target="{{ stats.rejected }}">{{ stats.rejected }}</div>
+                </div>
+                <div class="stat-icon icon-slate" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Department-Wise, Locality-Wise & Repeated-Area Insights -->
+        <div class="grid-3 fade-in-up" style="margin-bottom: 1.25rem;">
+            <section class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title">Department-Wise Counts</h2>
+                </div>
+                <div id="departmentBreakdownGrid" class="compact-list">
+                    {% for dc in stats.department_counts %}
+                    <div class="compact-row">
+                        <strong style="font-size: 0.88rem;">{{ dc.department }}</strong>
+                        <span style="display: flex; gap: 0.4rem;">
+                            <span class="badge badge-lang">{{ dc.total }} Total</span>
+                            <span class="badge badge-progress">{{ dc.active }} Active</span>
+                        </span>
+                    </div>
+                    {% else %}
+                    <p class="helper-text">No department records yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title">Locality-Wise Counts</h2>
+                </div>
+                <div id="localityBreakdownGrid" class="compact-list">
+                    {% for lc in stats.locality_counts %}
+                    <div class="compact-row">
+                        <strong style="font-size: 0.88rem;">{{ lc.locality }}</strong>
+                        <span style="display: flex; gap: 0.4rem;">
+                            <span class="badge badge-lang">{{ lc.total }} Total</span>
+                            <span class="badge badge-progress">{{ lc.active }} Active</span>
+                        </span>
+                    </div>
+                    {% else %}
+                    <p class="helper-text">No locality data recorded yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title">Repeated Area Issues ({{ stats.window_days }}d)</h2>
+                </div>
+                <div id="repeatedAreasGrid" class="compact-list">
+                    {% for ra in stats.repeated_areas %}
+                    <div class="compact-row">
+                        <div>
+                            <strong style="font-size: 0.88rem;">{{ ra.locality }}</strong>
+                            <div class="helper-text" style="margin-top: 0;">{{ ra.category }}</div>
+                        </div>
+                        <span class="badge badge-high">{{ ra.count }} Reports</span>
+                    </div>
+                    {% else %}
+                    <p class="helper-text">No repeated local clusters within the last {{ stats.window_days }} days.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- Recent Complaints & Latest Status Updates -->
+        <div class="grid-2 fade-in-up" style="margin-bottom: 1.25rem;">
+            <section class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title">Recently Submitted Complaints</h2>
+                    <span class="helper-text" style="margin-top: 0;">Latest 5</span>
+                </div>
+                <div id="recentComplaintsGrid" class="recent-grid">
+                    {% for rc in recent_complaints %}
+                    <div class="recent-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+                            <a href="/details/{{ rc.complaint_id }}" style="font-weight: 700;">{{ rc.complaint_id }}</a>
+                            <span class="badge {% if rc.urgency == 'High' %}badge-high{% elif rc.urgency == 'Medium' %}badge-medium{% else %}badge-low{% endif %}">
+                                {{ rc.urgency | upper }}
+                            </span>
+                        </div>
+                        <div style="font-size: 0.85rem; font-weight: 600;">{{ rc.citizen_name }} &bull; {{ rc.location }}</div>
+                        <div class="text-truncate" style="font-size: 0.84rem; color: var(--text-muted);">
+                            {{ rc.english_translation or rc.original_text }}
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto;">
+                            <span class="badge badge-category">{{ rc.category }}</span>
+                            <a href="/details/{{ rc.complaint_id }}" class="btn btn-secondary btn-sm">View Details</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title">Latest Status Updates &amp; Admin Actions</h2>
+                </div>
+                <div id="latestActionsList" class="compact-list">
+                    {% for act in recent_actions %}
+                    <div class="compact-row" style="flex-direction: column; align-items: stretch;">
+                        <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                            <a href="/details/{{ act.complaint_id }}" style="font-weight: 700;">{{ act.complaint_id }}</a>
+                            <span class="helper-text" style="margin-top: 0;">{{ act.changed_at }}</span>
+                        </div>
+                        <div style="font-weight: 600; font-size: 0.86rem;">{{ act.action_type }}</div>
+                        {% if act.admin_remarks %}
+                        <div class="helper-text" style="margin-top: 0.1rem;">Remarks: {{ act.admin_remarks }}</div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <p class="helper-text">No admin status updates recorded yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- Filters, Search & Sort -->
+        <section class="card fade-in-up">
+            <div class="card-header">
+                <h2 class="card-title">Search, Filter &amp; Sort Complaints</h2>
+                <span id="dashboardFeedback" class="helper-text" style="margin-top: 0;"></span>
+            </div>
+            <div class="filter-bar">
+                <div>
+                    <label class="form-label" for="filterSearch">Search (ID, Text, Citizen, Location)</label>
+                    <input type="text" id="filterSearch" class="form-control" placeholder="Search CMP-1003, Ravi, water...">
+                </div>
+                <div>
+                    <label class="form-label" for="filterUrgency">Urgency</label>
+                    <select id="filterUrgency" class="form-select">
+                        <option value="All">All Urgency Levels</option>
+                        {% for u in urgencies %}
+                        <option value="{{ u }}">{{ u | upper }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="filterCategory">Category</label>
+                    <select id="filterCategory" class="form-select">
+                        <option value="All">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="filterLocation">Location</label>
+                    <select id="filterLocation" class="form-select">
+                        <option value="All">All Locations</option>
+                        {% for loc in stats.distinct_locations %}
+                        <option value="{{ loc }}">{{ loc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="filterDepartment">Department</label>
+                    <select id="filterDepartment" class="form-select">
+                        <option value="All">All Departments</option>
+                        {% for d in departments %}
+                        <option value="{{ d }}">{{ d }}</option>
+                        {% endfor %}
+                        <option value="Road Department">Road Department (Legacy)</option>
+                        <option value="Healthcare Department">Healthcare Department (Legacy)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="filterStatus">Status</label>
+                    <select id="filterStatus" class="form-select">
+                        <option value="All">All Statuses</option>
+                        {% for s in statuses %}
+                        <option value="{{ s }}">{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="filterDate">Submission Date</label>
+                    <input type="date" id="filterDate" class="form-control">
+                </div>
+                <div>
+                    <label class="form-label" for="filterSort">Sort By Date</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <select id="filterSort" class="form-select">
+                            <option value="newest" selected>Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                        <button type="button" id="resetFiltersBtn" class="btn btn-ghost">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Complaints Table -->
+        <section class="card fade-in-up">
+            <div class="card-header">
+                <h2 class="card-title">All Complaints</h2>
+                <span id="complaintCountBadge" class="badge badge-lang">Loading...</span>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Citizen Name</th>
+                            <th>Complaint Preview</th>
+                            <th>Location</th>
+                            <th>Category</th>
+                            <th>Department</th>
+                            <th>Urgency</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="complaintsTableBody">
+                        <tr>
+                            <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                Loading complaints...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva (HYPERION) &bull; Smart Public Complaint Admin Portal
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

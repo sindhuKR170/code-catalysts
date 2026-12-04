@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Login | VoiceSeva</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/complaint" class="nav-link">Submit Complaint</a>
+                <a href="/citizen/login" class="nav-link active">Citizen Login</a>
+                <a href="/citizen/register" class="nav-link">Register</a>
+                <a href="/dashboard" class="nav-link">Admin Portal</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 480px; margin-top: 1.5rem;">
+        <div class="card fade-in-up">
+            <div class="card-header">
+                <h1 class="card-title" style="font-size: 1.38rem;">Citizen Sign In</h1>
+                <span class="badge badge-lang">Citizen Portal</span>
+            </div>
+            <p class="helper-text" style="margin-top: 0; margin-bottom: 1.15rem;">
+                Sign in with your email or phone number to submit complaints and track updates.
+            </p>
+
+            {% if notice %}
+            <div class="alert alert-success">{{ notice }}</div>
+            {% endif %}
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="/citizen/login">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div class="form-group">
+                    <label class="form-label" for="contact">Email or Phone Number</label>
+                    <input type="text" id="contact" name="contact" class="form-control" required autofocus placeholder="Enter your email or phone number">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">
+                        <span>Password</span>
+                        <a href="/citizen/forgot-password" style="font-size: 0.84rem;">Forgot password?</a>
+                    </label>
+                    <input type="password" id="password" name="password" class="form-control" required placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In to My Dashboard</button>
+            </form>
+
+            <p class="helper-text" style="margin-top: 1rem; text-align: center;">
+                New to VoiceSeva? <a href="/citizen/register"><strong>Create a citizen account</strong></a>
+            </p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva &bull; Citizen Portal
+    </footer>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

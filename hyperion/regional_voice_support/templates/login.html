@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | VoiceSeva Smart Public Complaint Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/complaint" class="nav-link">Submit Complaint</a>
+                <a href="/dashboard" class="nav-link active">Admin Portal</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container" style="max-width: 480px; margin-top: 2rem;">
+        <div class="card">
+            <div class="card-header">
+                <h1 class="card-title" style="font-size: 1.35rem;">Admin Officer Sign In</h1>
+                <span class="badge badge-category">Protected Portal</span>
+            </div>
+            <p class="helper-text" style="margin-bottom: 1.2rem; margin-top: 0;">
+                Sign in to view citizen complaints, receive real-time alerts, update urgency, and manage complaint status.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="/admin/login">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <div class="form-group">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" name="username" class="form-control" required autofocus placeholder="Enter admin username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" required placeholder="Enter admin password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In to Admin Dashboard</button>
+            </form>
+
+            <p class="helper-text" style="margin-top: 1rem;">
+                Credentials are configured via <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your <code>.env</code> file.
+            </p>
+        </div>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva &bull; Smart Public Complaint Management System
+    </footer>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

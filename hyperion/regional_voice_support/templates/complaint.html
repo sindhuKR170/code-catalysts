@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Complaint | VoiceSeva Smart Public Complaint Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="complaint">
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/complaint" class="nav-link active">Submit Complaint</a>
+                {% if citizen_user %}
+                <a href="/citizen/dashboard" class="nav-link">My Complaints</a>
+                <a href="/citizen/logout" class="nav-link">Logout</a>
+                {% else %}
+                <a href="/citizen/login" class="nav-link">Citizen Login</a>
+                <a href="/citizen/register" class="nav-link">Register</a>
+                {% endif %}
+                <a href="/dashboard" class="nav-link">Admin Portal</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container narrow-container">
+        <div class="page-header fade-in-up">
+            <div>
+                <h1 class="page-title">Submit a Regional Voice Complaint</h1>
+                <p class="page-subtitle">
+                    Select your language, speak or type your complaint, review the translation, confirm your location, and submit.
+                </p>
+            </div>
+        </div>
+
+        {% if not citizen_user %}
+        <div class="alert alert-info fade-in-up">
+            <span>
+                <strong>Track Your Complaints:</strong>
+                <a href="/citizen/login?next=/complaint">Sign in</a> or <a href="/citizen/register">create a citizen account</a>
+                to keep all your submissions linked to your Citizen Complaint History.
+            </span>
+        </div>
+        {% else %}
+        <div class="alert alert-success fade-in-up">
+            <span>Signed in as <strong>{{ citizen_user.full_name }}</strong> ({{ citizen_user.preferred_language }}). Your complaint will be saved to your <a href="/citizen/dashboard"><strong>Citizen History</strong></a>.</span>
+        </div>
+        {% endif %}
+
+        <div id="speechSupportBanner" class="alert alert-info">
+            <span>Checking speech recognition support...</span>
+        </div>
+
+        <!-- Same-Language Registration Confirmation Screen (shown only after DB confirms HTTP 201) -->
+        <div id="successCard" class="card success-pop hidden" style="border-color: #86efac; background: #f0fdf4;">
+            <div class="card-header">
+                <h2 class="card-title" style="color: #15803d;">Registration Confirmed</h2>
+                <span id="successComplaintIdBadge" class="badge badge-resolved" style="font-size: 0.94rem;"></span>
+            </div>
+            <p id="successLocalizedMsg" style="font-size: 1.18rem; font-weight: 700; color: #14532d; margin-bottom: 0.5rem;"></p>
+            <p style="margin-bottom: 1rem; color: #166534; font-size: 0.94rem;">
+                Your complete original complaint and details have been saved in the database and routed to the department dashboard.
+            </p>
+            <div class="meta-list" style="margin-bottom: 1.15rem;">
+                <div class="meta-item">
+                    <strong>Complaint ID</strong>
+                    <span id="successIdText" style="font-weight: 700; font-size: 1.05rem;"></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Assigned Department</strong>
+                    <span id="successDepartmentText" style="font-weight: 700;"></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Category</strong>
+                    <span id="successCategoryText"></span>
+                </div>
+                <div class="meta-item">
+                    <strong>Assigned Urgency</strong>
+                    <span id="successUrgencyText"></span>
+                </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                <a id="successStatusLink" href="/citizen/dashboard" class="btn btn-primary">View Complaint Status</a>
+                <button id="submitAnotherBtn" type="button" class="btn btn-ghost">Submit Another Complaint</button>
+            </div>
+        </div>
+
+        <form id="complaintForm" class="card fade-in-up">
+            <div class="grid-2" style="margin-bottom: 0.5rem;">
+                <div class="form-group">
+                    <label class="form-label" for="citizenName">Citizen Name</label>
+                    <input
+                        type="text"
+                        id="citizenName"
+                        class="form-control"
+                        placeholder="e.g., Ravi Kumar"
+                        value="{{ citizen_user.full_name if citizen_user else '' }}"
+                        required
+                    >
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="contactInfo">Phone / Email (Optional)</label>
+                    <input
+                        type="text"
+                        id="contactInfo"
+                        class="form-control"
+                        placeholder="Optional phone or email"
+                        value="{{ citizen_user.contact_identifier if citizen_user else '' }}"
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="languageSelect">
+                    <span>1. Select Complaint Language</span>
+                    <span id="speechCodeBadge" class="badge badge-lang">Speech code: kn-IN</span>
+                </label>
+                {% set default_lang = citizen_user.preferred_language if citizen_user else 'Kannada' %}
+                <select id="languageSelect" class="form-select">
+                    {% for name, info in languages.items() %}
+                    <option value="{{ name }}" data-speech-code="{{ info.speech_code }}" {% if name == default_lang %}selected{% endif %}>
+                        {{ name }} ({{ info.speech_code }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <span>2. Voice Input (Browser Web Speech API)</span>
+                    <span id="speechProviderBadge" class="badge badge-lang">Browser Web Speech API</span>
+                </label>
+                <div class="voice-controls">
+                    <button type="button" id="micToggleBtn" class="mic-btn" title="Toggle Microphone">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+                    <div class="voice-status-box">
+                        <div id="voiceStatusTitle" class="voice-status-title">Ready to listen</div>
+                        <div id="voiceStatusSub" class="voice-status-sub">
+                            Click Start Recording and speak clearly in your chosen language.
+                        </div>
+                    </div>
+                    <div class="voice-btn-group">
+                        <button type="button" id="startRecordBtn" class="btn btn-primary btn-sm">Start Recording</button>
+                        <button type="button" id="stopRecordBtn" class="btn btn-danger btn-sm" disabled>Stop Recording</button>
+                        <button type="button" id="clearTextBtn" class="btn btn-ghost btn-sm">Clear</button>
+                    </div>
+                </div>
+                <p class="helper-text">
+                    Speech recognition uses your browser’s built-in Web Speech API. Audio recording &amp; playback uses MediaRecorder API when supported.
+                </p>
+            </div>
+
+            <div id="audioPreviewBox" class="audio-preview-box hidden">
+                <strong style="font-size: 0.88rem;">Recorded Audio Playback:</strong>
+                <audio id="audioPlayback" controls></audio>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="originalText">
+                    <span>3. Original Regional Complaint Text (Preserved Completely)</span>
+                    <button type="button" id="loadSampleBtn" class="btn btn-secondary btn-sm">
+                        Load Demo Sample
+                    </button>
+                </label>
+                <textarea
+                    id="originalText"
+                    class="form-control"
+                    placeholder="Your spoken complaint appears here. You can edit or type your complete complaint..."
+                    required
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="englishTranslation">
+                    <span>4. English Translation (Google Cloud Translation &ndash; Automatic Translation)</span>
+                    <button type="button" id="translateBtn" class="btn btn-secondary btn-sm">
+                        Translate to English
+                    </button>
+                </label>
+
+                <div id="translationNotice" class="alert alert-info hidden"></div>
+
+                <textarea
+                    id="englishTranslation"
+                    class="form-control"
+                    placeholder="Click 'Translate to English' for automatic Google Cloud Translation, or enter/edit the English translation manually..."
+                ></textarea>
+            </div>
+
+            <!-- Step 5: Optional Geolocation & Manual Locality -->
+            <div class="form-group">
+                <label class="form-label" for="locationInput">
+                    <span>5. Complaint Locality / Address &amp; Optional GPS Location</span>
+                    <span id="gpsStatusBadge" class="badge badge-lang">Manual Locality</span>
+                </label>
+                <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
+                    <input
+                        type="text"
+                        id="locationInput"
+                        class="form-control"
+                        style="flex: 1; min-width: 220px;"
+                        placeholder="Enter locality or street address (e.g., Lakshmipura, Ward 4)"
+                    >
+                    <button type="button" id="captureLocationBtn" class="btn btn-secondary btn-sm">
+                        Use My Location (Optional)
+                    </button>
+                </div>
+                <input type="hidden" id="latitudeInput" value="">
+                <input type="hidden" id="longitudeInput" value="">
+                <p class="helper-text">
+                    Why we ask: Sharing your GPS location once helps municipal teams find the exact problem spot faster. We never track you continuously or in the background, and exact coordinates are restricted to authorised staff.
+                </p>
+            </div>
+
+            <div class="preview-box">
+                <div class="preview-item">
+                    <span class="preview-label">Category</span>
+                    <span id="previewCategory" class="badge badge-category">Pending input</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Original Urgency</span>
+                    <span id="previewOriginalUrgency" class="badge badge-lang">Pending</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Similar Area Reports</span>
+                    <strong id="previewSimilarCount" style="font-size: 0.92rem;">0</strong>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Final Urgency</span>
+                    <span id="previewUrgency" class="badge badge-lang">Pending input</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Target Department</span>
+                    <strong id="previewDepartment" style="font-size: 0.94rem;">Will be assigned automatically</strong>
+                </div>
+                <div class="preview-item" style="flex-basis: 100%; border-top: 1px solid #e2e8f0; padding-top: 0.5rem;">
+                    <span class="preview-label">Urgency Reason</span>
+                    <span id="previewReason" class="helper-text" style="margin-top: 0;">Type or speak a complaint to preview urgency reasoning.</span>
+                </div>
+            </div>
+
+            <div id="formErrorBanner" class="alert alert-danger hidden"></div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <button type="submit" id="submitBtn" class="btn btn-primary">
+                    Submit Complaint
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva (HYPERION) &bull; Citizen Complaint Intake
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

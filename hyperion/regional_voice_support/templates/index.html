@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home | VoiceSeva Smart Public Complaint Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </span>
+                <span>VoiceSeva Support</span>
+            </a>
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu">Menu</button>
+            <nav class="nav-links" id="navLinks">
+                <a href="/" class="nav-link active">Home</a>
+                <a href="/complaint" class="nav-link">Submit Complaint</a>
+                {% if citizen_user %}
+                <a href="/citizen/dashboard" class="nav-link">My Complaints</a>
+                <a href="/citizen/logout" class="nav-link">Citizen Logout</a>
+                {% else %}
+                <a href="/citizen/login" class="nav-link">Citizen Login</a>
+                <a href="/citizen/register" class="nav-link">Register</a>
+                {% endif %}
+                <a href="/dashboard" class="nav-link">Admin Portal</a>
+                {% if is_admin %}
+                <a href="/admin/logout" class="nav-link">Admin Logout</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero fade-in-up">
+            <div>
+                <span class="hero-badge">VoiceSeva &bull; Smart Public Grievance Portal</span>
+                <h1>Speak Your Complaint in Your Own Regional Language</h1>
+                <p>
+                    Citizens can report public issues by speaking in Kannada, Telugu, Tamil, Hindi, or English.
+                    VoiceSeva transcribes speech via your browser, translates to English via Google Cloud Translation,
+                    evaluates both issue severity and repeated complaints in your locality, and tracks every update transparently.
+                </p>
+                <div class="hero-actions">
+                    <a href="/complaint" class="btn btn-white">Speak &amp; Submit Complaint</a>
+                    {% if citizen_user %}
+                    <a href="/citizen/dashboard" class="btn btn-outline-white">My Complaint History</a>
+                    {% else %}
+                    <a href="/citizen/login" class="btn btn-outline-white">Citizen Login / Register</a>
+                    {% endif %}
+                    <a href="/dashboard" class="btn btn-outline-white">Admin Portal</a>
+                </div>
+            </div>
+            <div class="hero-panel">
+                <h3>Supported Languages &amp; Pipeline</h3>
+                <div class="lang-pill-grid">
+                    {% for name, info in languages.items() %}
+                    <span class="lang-pill">{{ name }} ({{ info.speech_code }})</span>
+                    {% endfor %}
+                </div>
+                <div style="margin-top: 1rem; font-size: 0.86rem; color: #dbeafe; display: flex; flex-direction: column; gap: 0.25rem;">
+                    <span><strong>Voice Recognition:</strong> Browser Web Speech API</span>
+                    <span><strong>Automatic Translation:</strong> Google Cloud Translation API (v2)</span>
+                    <span><strong>Smart Escalation:</strong> Content + Repeated Area Complaints</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-4 fade-in-up">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Total Complaints</div>
+                    <div class="stat-value count-up" data-target="{{ stats.total }}">{{ stats.total }}</div>
+                </div>
+                <div class="stat-icon icon-blue" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Pending</div>
+                    <div class="stat-value count-up" data-target="{{ stats.pending }}">{{ stats.pending }}</div>
+                </div>
+                <div class="stat-icon icon-amber" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Resolved</div>
+                    <div class="stat-value count-up" data-target="{{ stats.resolved }}">{{ stats.resolved }}</div>
+                </div>
+                <div class="stat-icon icon-green" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">HIGH Urgency</div>
+                    <div class="stat-value count-up" data-target="{{ stats.high_priority }}">{{ stats.high_priority }}</div>
+                </div>
+                <div class="stat-icon icon-red" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-4 fade-in-up">
+            <div class="card">
+                <div class="step-number">1</div>
+                <h3 style="margin-bottom: 0.4rem;">Speak in Regional Language</h3>
+                <p class="helper-text" style="font-size: 0.92rem;">
+                    Log in or start right away, select your language, and speak using Web Speech API or type manually.
+                </p>
+            </div>
+            <div class="card">
+                <div class="step-number">2</div>
+                <h3 style="margin-bottom: 0.4rem;">Google Cloud Translation</h3>
+                <p class="helper-text" style="font-size: 0.92rem;">
+                    Translates complaints into English while preserving your complete original regional text and allowing manual edits.
+                </p>
+            </div>
+            <div class="card">
+                <div class="step-number">3</div>
+                <h3 style="margin-bottom: 0.4rem;">Locality-Aware Urgency</h3>
+                <p class="helper-text" style="font-size: 0.92rem;">
+                    Detects safety-critical issues and escalates priority when multiple citizens report the same issue in one locality.
+                </p>
+            </div>
+            <div class="card">
+                <div class="step-number">4</div>
+                <h3 style="margin-bottom: 0.4rem;">Same-Language Confirmation</h3>
+                <p class="helper-text" style="font-size: 0.92rem;">
+                    Receive instant confirmation in your own language and track every status update from your Citizen Dashboard.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        VoiceSeva (HYPERION) &bull; Smart Public Complaint Management System
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
